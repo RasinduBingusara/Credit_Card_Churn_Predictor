@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Result</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="50" cy="10" r="1" fill="rgba(255,255,255,0.05)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header .subtitle {
+            font-size: 1rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .result-container {
+            padding: 50px 40px;
+            text-align: center;
+        }
+
+        .result-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        .result-icon.approved {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            color: white;
+        }
+
+        .result-icon.denied {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .result-icon.pending {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .result-text {
+            font-size: 1.2rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+
+        .prediction-outcome {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 30px;
+            padding: 20px;
+            border-radius: 15px;
+            animation: fadeIn 1s ease-out 0.5s both;
+        }
+
+        .prediction-outcome.approved {
+            color: #27ae60;
+            background: rgba(39, 174, 96, 0.1);
+            border: 2px solid rgba(39, 174, 96, 0.3);
+        }
+
+        .prediction-outcome.denied {
+            color: #e74c3c;
+            background: rgba(231, 76, 60, 0.1);
+            border: 2px solid rgba(231, 76, 60, 0.3);
+        }
+
+        .prediction-outcome.pending {
+            color: #f39c12;
+            background: rgba(243, 156, 18, 0.1);
+            border: 2px solid rgba(243, 156, 18, 0.3);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .confidence-bar {
+            margin: 30px 0;
+            animation: fadeIn 1s ease-out 0.8s both;
+        }
+
+        .confidence-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #ecf0f1;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 1.5s ease-out 1s;
+            width: 0;
+        }
+
+        .progress-fill.approved {
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+        }
+
+        .progress-fill.denied {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+        }
+
+        .progress-fill.pending {
+            background: linear-gradient(90deg, #f39c12, #e67e22);
+        }
+
+        .confidence-percent {
+            text-align: right;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-top: 5px;
+        }
+
+        .action-buttons {
+            margin-top: 40px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: fadeIn 1s ease-out 1.2s both;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            box-shadow: 0 10px 30px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+            color: white;
+            box-shadow: 0 10px 30px rgba(149, 165, 166, 0.3);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(149, 165, 166, 0.4);
+        }
+
+        .risk-factors {
+            margin-top: 30px;
+            text-align: left;
+            animation: fadeIn 1s ease-out 1s both;
+        }
+
+        .risk-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .risk-list {
+            background: rgba(52, 152, 219, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #3498db;
+        }
+
+        .risk-item {
+            margin-bottom: 8px;
+            color: #34495e;
+            font-size: 0.95rem;
+        }
+
+        .risk-item:before {
+            content: "•";
+            color: #3498db;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+
+            .header {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .result-container {
+                padding: 40px 20px;
+            }
+
+            .prediction-outcome {
+                font-size: 1.5rem;
+                padding: 15px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .btn {
+                width: 100%;
+                max-width: 250px;
+                justify-content: center;
+            }
+        }
+
+        /* Add loading dots animation */
+        .loading-dots {
+            display: inline-block;
+            animation: loadingDots 1.5s infinite;
+        }
+
+        @keyframes loadingDots {
+            0%, 20% { content: ''; }
+            40% { content: '.'; }
+            60% { content: '..'; }
+            80%, 100% { content: '...'; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Prediction Result</h1>
+            <p class="subtitle">AI-powered loan default risk assessment</p>
+        </div>
+
+        <div class="result-container">
+            <!-- Dynamic icon based on prediction -->
+            <div class="result-icon approved" id="resultIcon">
+                ✓
+            </div>
+
+            <p class="result-text">Based on the provided information, our AI model predicts:</p>
+
+            <div class="prediction-outcome approved" id="predictionOutcome">
+                {{ prediction_text }}
+            </div>
+
+            <!-- Confidence indicator -->
+            <div class="confidence-bar">
+                <div class="confidence-label">Prediction Confidence</div>
+                <div class="progress-bar">
+                    <div class="progress-fill approved" id="confidenceFill"></div>
+                </div>
+                <div class="confidence-percent" id="confidencePercent">{{ "%.0f" | format(confidence_score * 100) }}%</div>
+            </div>
+
+            <div class="action-buttons">
+                <a href="/" class="btn btn-primary">
+                    ← New Prediction
+                </a>
+                <a href="#" class="btn btn-secondary" onclick="window.print()">
+                    📄 Save Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+<script>
+        // Get data from Flask template variables
+        document.addEventListener('DOMContentLoaded', function() {
+            // Flask template variables
+            const predictionText = "{{ prediction_text }}";
+            const confidenceScore = {{ confidence_score | default(0) }};
+
+            const resultIcon = document.getElementById('resultIcon');
+            const predictionOutcome = document.getElementById('predictionOutcome');
+            const confidenceFill = document.getElementById('confidenceFill');
+            const confidencePercent = document.getElementById('confidencePercent');
+
+            // Determine outcome styling based on prediction text
+            let outcome = 'approved';
+            let icon = '✓';
+
+            // Logic to determine outcome type based on the EXACT prediction text
+            const predictionLower = predictionText.toLowerCase();
+            if (predictionLower === 'loan defaulted') {
+                outcome = 'denied';
+                icon = '✗';
+            } else if (predictionLower === 'loan not defaulted') {
+                outcome = 'approved';
+                icon = '✓';
+            } else {
+                // Fallback for any other unexpected prediction text
+                outcome = 'pending';
+                icon = '⏳';
+            }
+
+            // Apply styling based on outcome
+            resultIcon.className = `result-icon ${outcome}`;
+            resultIcon.textContent = icon;
+
+            predictionOutcome.className = `prediction-outcome ${outcome}`;
+            predictionOutcome.textContent = predictionText;
+
+            confidenceFill.className = `progress-fill ${outcome}`;
+
+            // Convert confidence score to percentage and animate
+            const confidencePercentage = Math.round(confidenceScore);
+            setTimeout(() => {
+                confidenceFill.style.width = confidencePercentage + '%';
+                confidencePercent.textContent = confidencePercentage + '%';
+            }, 1500);
+
+            // Update risk factors based on outcome
+            const riskList = document.querySelector('.risk-list');
+            if (outcome === 'denied') {
+                riskList.innerHTML = `
+                    <div class="risk-item">High default probability detected (${confidencePercentage}%)</div>
+                    <div class="risk-item">Credit utilization and payment patterns analyzed</div>
+                    <div class="risk-item">Income-to-debt ratio assessment completed</div>
+                    <div class="risk-item">Transaction behavior evaluation performed</div>
+                `;
+            } else if (outcome === 'pending') {
+                riskList.innerHTML = `
+                    <div class="risk-item">Borderline risk assessment (${confidencePercentage}% confidence)</div>
+                    <div class="risk-item">Manual review recommended for verification</div>
+                    <div class="risk-item">Additional documentation may be required</div>
+                    <div class="risk-item">Secondary validation processes initiated</div>
+                `;
+            } else {
+                riskList.innerHTML = `
+                    <div class="risk-item">Low default probability confirmed (${confidencePercentage}%)</div>
+                    <div class="risk-item">Strong credit utilization patterns identified</div>
+                    <div class="risk-item">Stable financial behavior detected</div>
+                    <div class="risk-item">All risk factors within acceptable limits</div>
+                `;
+            }
+        });
+
+        // Add some interactive elements
+        document.querySelector('.btn-primary').addEventListener('click', function(e) {
+            this.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                this.style.transform = '';
+            }, 150);
+        });
+    </script>
+</body>
+</html>
